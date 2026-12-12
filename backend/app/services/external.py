@@ -449,10 +449,12 @@ def _try_ors(origin: LatLng, dest: LatLng) -> Optional[dict]:
 
     Được thêm vào đầu chain driving khi có key: server ORS không block IP
     datacenter như OSRM public, nên đây là cứu cánh cho deploy trên Render.
+    NOTE 12/2026: api.openrouteservice.org đã ngắt (HTTP 410) — HeiGIT dời sang
+    cấu trúc api.heigit.org/<service>/<version>/... (forum ask.openrouteservice.org #7912).
     """
     if not config.ORS_API_KEY:
         return None
-    url = "https://api.openrouteservice.org/v2/directions/driving-car/geojson"
+    url = "https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson"
     payload = {"coordinates": [[origin[1], origin[0]], [dest[1], dest[0]]]}
     t0 = time.perf_counter()
     try:

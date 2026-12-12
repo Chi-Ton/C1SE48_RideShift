@@ -90,7 +90,9 @@ def routing_diag():
         "providers": results,
         "orsKeyPresent": bool(external.config.ORS_API_KEY),
         "note": "ok=false = backend không gọi được provider đó từ mạng hiện tại; "
-        "cả hai ok=false khi chạy trên Render → thêm env ORS_API_KEY (DEPLOY.md §8).",
+        "OSRM public hay rate-limit/block IP datacenter chung của Render → "
+        "thêm env ORS_API_KEY (key miễn phí openrouteservice/HeiGIT) để dùng "
+        "router ổn định api.heigit.org.",
     }
 
 
