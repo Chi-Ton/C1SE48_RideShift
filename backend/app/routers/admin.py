@@ -28,6 +28,13 @@ def _client_ip(request: Request) -> Optional[str]:
         return None
 
 
+# Mốc ngày từ/to người dùng chọn theo LỊCH ngày Hà Nội (UTC+7, không DST).
+# Nếu hiểu là UTC thì cửa sổ [00:00–23:59 UTC] = 07:00–06:59 giờ VN → mọi chuyến
+# đi từ 00:00–06:59 sáng bị tính sai ngày (thật: 'CHUYẾN HÔM NAY' = 0 dù DB có
+# 64 chuyến, đêm 12/12/2026). Toàn bộ from/to của admin analytics theo +07:00.
+VN_TZ = timezone(timedelta(hours=7))
+
+
 # ---------------------------------------------------------------- auth
 
 class LoginBody(BaseModel):
@@ -704,12 +711,12 @@ def analytics(request: Request, admin=Depends(auth.require_admin), From: Optiona
     now = datetime.now(timezone.utc)
     try:
         to = (
-            datetime.fromisoformat(f"{To}T23:59:59+00:00")
+            datetime.fromisoformat(f"{To}T23:59:59+07:00")
             if To
             else now
         )
         from_ = (
-            datetime.fromisoformat(f"{From}T00:00:00+00:00")
+            datetime.fromisoformat(f"{From}T00:00:00+07:00")
             if From
             else now - timedelta(days=30)
         )
@@ -945,9 +952,9 @@ def trip_stats(
     """
     now = datetime.now(timezone.utc)
     try:
-        to = datetime.fromisoformat(f"{To}T23:59:59+00:00") if To else now
+        to = datetime.fromisoformat(f"{To}T23:59:59+07:00") if To else now
         from_ = (
-            datetime.fromisoformat(f"{From}T00:00:00+00:00")
+            datetime.fromisoformat(f"{From}T00:00:00+07:00")
             if From
             else now - timedelta(days=30)
         )
@@ -1100,9 +1107,9 @@ def lez_impact(
     """
     now = datetime.now(timezone.utc)
     try:
-        to = datetime.fromisoformat(f"{To}T23:59:59+00:00") if To else now
+        to = datetime.fromisoformat(f"{To}T23:59:59+07:00") if To else now
         from_ = (
-            datetime.fromisoformat(f"{From}T00:00:00+00:00")
+            datetime.fromisoformat(f"{From}T00:00:00+07:00")
             if From
             else now - timedelta(days=30)
         )
