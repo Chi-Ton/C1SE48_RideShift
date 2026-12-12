@@ -105,11 +105,11 @@ ROUTE_CACHE_MAX = 200
 # như route thật thì 1 lần OSRM trượt là cả demo tiếp theo toàn vòng cung.
 ROUTE_ESTIMATED_TTL_SECONDS = 60
 
-# OpenRouteService — provider dự phòng khi OSRM public (FOSSGIS + demo server)
-# rate-limit/block IP datacenter chung của Render/Heroku/Railway (đã gặp thực tế:
-# sandbox gọi OK, Render gọi không được). Đăng ký key miễn phí 2 phút tại
-# https://openrouteservice.org/dev/#/signup (2000 route/ngày free) rồi thêm
-# biến môi trường ORS_API_KEY là tuyến quay lại bám đường thật.
+# OpenRouteService — provider đầu chain driving khi có key (ổn định từ IP
+# datacenter, không block Render như OSRM public). Key miễn phí 2000 route/ngày
+# (đăng ký account HeiGIT/openrouteservice). NOTE 12/2026: endpoint chính thức
+# là https://api.heigit.org/openrouteservice/... — api.openrouteservice.org
+# đã bị ngắt (HTTP 410). Thêm env ORS_API_KEY rồi restart là route bám đường thật.
 ORS_API_KEY = os.getenv("ORS_API_KEY", "")
 
 USER_AGENT = "RideShift/1.0 (C1SE.48 Capstone; Python-FastAPI backend)"
