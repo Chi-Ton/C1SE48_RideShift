@@ -161,7 +161,7 @@ export type AnalyzeResponse = {
     coords: LatLng[]
     distanceKm: number
     durationMin: number
-    source: 'osrm' | 'estimated'
+    source: 'osrm' | 'ors' | 'estimated'
   }
   origin: { lat: number; lng: number; name: string }
   destination: { lat: number; lng: number; name: string }

@@ -101,6 +101,16 @@ TIMEOUT_AIR = 6.0
 AQ_CACHE_TTL_SECONDS = 30 * 60
 ROUTE_CACHE_TTL_SECONDS = 30 * 60
 ROUTE_CACHE_MAX = 200
+# Kết quả fallback 'estimated' (đường cong) chỉ cache 60 giây — nếu cache 30 phút
+# như route thật thì 1 lần OSRM trượt là cả demo tiếp theo toàn vòng cung.
+ROUTE_ESTIMATED_TTL_SECONDS = 60
+
+# OpenRouteService — provider dự phòng khi OSRM public (FOSSGIS + demo server)
+# rate-limit/block IP datacenter chung của Render/Heroku/Railway (đã gặp thực tế:
+# sandbox gọi OK, Render gọi không được). Đăng ký key miễn phí 2 phút tại
+# https://openrouteservice.org/dev/#/signup (2000 route/ngày free) rồi thêm
+# biến môi trường ORS_API_KEY là tuyến quay lại bám đường thật.
+ORS_API_KEY = os.getenv("ORS_API_KEY", "")
 
 USER_AGENT = "RideShift/1.0 (C1SE.48 Capstone; Python-FastAPI backend)"
 
