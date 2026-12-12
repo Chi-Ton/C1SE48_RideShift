@@ -10,6 +10,7 @@
 All HTTP goes through a shared httpx client pinned to IPv4 with a proper
 User-Agent (Nominatim/FOSSGIS reject requests without one).
 """
+import logging
 import math
 import socket
 import threading
@@ -21,6 +22,8 @@ import httpx
 
 from .. import config
 from .geo import LatLng, haversine_km
+
+logger = logging.getLogger("rideshift.external")
 
 # --------------------------------------------------------------------------
 # IPv4-pinned shared client (mirrors the original node:https family:4 fix)
@@ -368,14 +371,18 @@ def _cache_key(origin: LatLng, dest: LatLng, profile: str) -> str:
 def _cache_get(key: str):
     with _route_cache_lock:
         hit = _route_cache.get(key)
-        if hit and time.time() - hit["at"] < ROUTE_CACHE_TTL:
+        if hit and time.time() - hit["at"] < hit.get("ttl", ROUTE_CACHE_TTL):
             return hit["result"]
     return None
 
 
-def _cache_set(key: str, result: dict) -> None:
+def _cache_set(key: str, result: dict, ttl: Optional[float] = None) -> None:
     with _route_cache_lock:
-        _route_cache[key] = {"at": time.time(), "result": result}
+        _route_cache[key] = {
+            "at": time.time(),
+            "result": result,
+            "ttl": ttl or ROUTE_CACHE_TTL,
+        }
         if len(_route_cache) > ROUTE_CACHE_MAX:
             oldest = next(iter(_route_cache))
             _route_cache.pop(oldest, None)
@@ -404,14 +411,29 @@ def _try_osrm(base: str, origin: LatLng, dest: LatLng) -> Optional[dict]:
         f"{origin[1]},{origin[0]};{dest[1]},{dest[0]}"
         "?overview=full&geometries=geojson&steps=false&annotations=false"
     )
+    t0 = time.perf_counter()
     try:
         resp = http().get(url, timeout=ROUTE_TIMEOUT)
+    except Exception as e:  # noqa: BLE001
+        # Log lý do thật (timeout/DNS/TLS) — nhìn thấy ngay trong Render Logs
+        # thay vì chỉ thấy silently rơi xuống đường cong ước lượng.
+        logger.warning("OSRM %s FAIL %s: %s", base, e.__class__.__name__, e)
+        return None
+    dt = int((time.perf_counter() - t0) * 1000)
+    if resp.status_code != 200:
+        logger.warning(
+            "OSRM %s HTTP %s (%d ms): %.200s", base, resp.status_code, dt, resp.text
+        )
+        return None
+    try:
         data = resp.json()
-    except Exception:
+    except Exception:  # noqa: BLE001
+        logger.warning("OSRM %s non-JSON (%d ms): %.200s", base, dt, resp.text)
         return None
     route = (data or {}).get("routes", [None])[0]
     geom = (route or {}).get("geometry", {}).get("coordinates")
     if data.get("code") != "Ok" or not route or not geom or len(geom) < 2:
+        logger.warning("OSRM %s code=%s (%d ms) — bỏ provider này", base, data.get("code"), dt)
         return None
     coords = [(c[1], c[0]) for c in geom]
     return {
@@ -422,21 +444,71 @@ def _try_osrm(base: str, origin: LatLng, dest: LatLng) -> Optional[dict]:
     }
 
 
+def _try_ors(origin: LatLng, dest: LatLng) -> Optional[dict]:
+    """OpenRouteService — cần ORS_API_KEY (free 2000 route/ngày).
+
+    Được thêm vào đầu chain driving khi có key: server ORS không block IP
+    datacenter như OSRM public, nên đây là cứu cánh cho deploy trên Render.
+    """
+    if not config.ORS_API_KEY:
+        return None
+    url = "https://api.openrouteservice.org/v2/directions/driving-car/geojson"
+    payload = {"coordinates": [[origin[1], origin[0]], [dest[1], dest[0]]]}
+    t0 = time.perf_counter()
+    try:
+        resp = http().post(
+            url,
+            json=payload,
+            headers={"Authorization": config.ORS_API_KEY},
+            timeout=ROUTE_TIMEOUT,
+        )
+    except Exception as e:  # noqa: BLE001
+        logger.warning("ORS FAIL %s: %s", e.__class__.__name__, e)
+        return None
+    dt = int((time.perf_counter() - t0) * 1000)
+    if resp.status_code != 200:
+        logger.warning("ORS HTTP %s (%d ms): %.200s", resp.status_code, dt, resp.text)
+        return None
+    try:
+        data = resp.json()
+    except Exception:  # noqa: BLE001
+        logger.warning("ORS non-JSON (%d ms): %.200s", dt, resp.text)
+        return None
+    feat = (data.get("features") or [None])[0]
+    coords_raw = ((feat or {}).get("geometry") or {}).get("coordinates") or []
+    coords = [(c[1], c[0]) for c in coords_raw]
+    if len(coords) < 2:
+        logger.warning("ORS trả thiếu toạ độ (%d ms)", dt)
+        return None
+    summary = feat["properties"]["summary"]
+    return {
+        "coords": coords,
+        "distanceKm": summary["distance"] / 1000,
+        "durationMin": (summary["duration"] / 60) * 1.35,  # Hanoi traffic factor
+        "source": "ors",
+    }
+
+
 def get_route(origin: LatLng, dest: LatLng, profile: str = "driving") -> dict:
     key = _cache_key(origin, dest, profile)
     hit = _cache_get(key)
     if hit:
         return hit
 
+    attempts: List[tuple] = []
     if profile == "driving":
+        # ORS đứng đầu chain khi có key — ổn định từ IP datacenter.
+        if config.ORS_API_KEY:
+            attempts.append(("openrouteservice", lambda: _try_ors(origin, dest)))
         providers = config.OSRM_PROVIDERS_DRIVING
     elif profile == "cycling":
         providers = config.OSRM_PROVIDERS_CYCLING
     else:
         providers = config.OSRM_PROVIDERS_WALKING
+    attempts.extend((base, lambda b=base: _try_osrm(b, origin, dest)) for base in providers)
 
-    for base in providers:
-        result = _try_osrm(base, origin, dest)
+    for _name, fn in attempts:
+        result = fn()
         if result:
             _cache_set(key, result)
             return result
@@ -448,7 +520,9 @@ def get_route(origin: LatLng, dest: LatLng, profile: str = "driving") -> dict:
         "durationMin": (distance_km / 25) * 60,
         "source": "estimated",
     }
-    _cache_set(key, result)
+    # Chỉ cache 60s (không phải 30 phút như route thật): OSRM hồi phục là
+    # tuyến bám đường thật quay lại ngay ở lần phân tích kế tiếp.
+    _cache_set(key, result, ttl=config.ROUTE_ESTIMATED_TTL_SECONDS)
     return result
 
 

@@ -250,7 +250,7 @@ export type RouteResult = {
   coords: LatLng[]
   distanceKm: number
   durationMin: number // baseline driving duration
-  source: 'osrm' | 'estimated'
+  source: 'osrm' | 'ors' | 'estimated'
 }
 
 export type RouteProfile = 'driving' | 'cycling' | 'walking'
@@ -259,8 +259,10 @@ const ROUTE_TIMEOUT_MS = 8000
 
 /** In-memory route cache: identical trip requests within the TTL never re-hit the router */
 const ROUTE_CACHE_TTL_MS = 30 * 60 * 1000
+// fallback 'estimated' chỉ cache 60s — OSRM hồi phục là bám đường thật lại ngay
+const ROUTE_ESTIMATED_TTL_MS = 60 * 1000
 const ROUTE_CACHE_MAX = 200
-const routeCache = new Map<string, { at: number; result: RouteResult }>()
+const routeCache = new Map<string, { at: number; result: RouteResult; ttl?: number }>()
 
 function cacheKey(origin: LatLng, dest: LatLng, profile: RouteProfile): string {
   // round to 4 decimals (~11 m) so near-identical coordinates share a cache entry
@@ -323,7 +325,7 @@ async function tryOsrm(base: string, origin: LatLng, dest: LatLng): Promise<Rout
 export async function getRoute(origin: LatLng, dest: LatLng, profile: RouteProfile = 'driving'): Promise<RouteResult> {
   const key = cacheKey(origin, dest, profile)
   const hit = routeCache.get(key)
-  if (hit && Date.now() - hit.at < ROUTE_CACHE_TTL_MS) return hit.result
+  if (hit && Date.now() - hit.at < (hit.ttl ?? ROUTE_CACHE_TTL_MS)) return hit.result
 
   const providers: string[] =
     profile === 'driving'
@@ -352,7 +354,7 @@ export async function getRoute(origin: LatLng, dest: LatLng, profile: RouteProfi
     durationMin: (distanceKm / 25) * 60,
     source: 'estimated',
   }
-  routeCache.set(key, { at: Date.now(), result })
+  routeCache.set(key, { at: Date.now(), result, ttl: ROUTE_ESTIMATED_TTL_MS })
   return result
 }
 

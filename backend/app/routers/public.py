@@ -11,6 +11,8 @@ import json
 from datetime import date, datetime, timezone
 from typing import Optional
 
+import time
+
 from fastapi import APIRouter, HTTPException, Query
 from .. import db
 from ..config import APP_VERSION
@@ -22,8 +24,7 @@ router = APIRouter()
 
 
 @router.get("/health")
-def health():
-    # Counts chẩn đoán (không ảnh hưởng status): giúp `docker compose logs
+def health():    # Counts chẩn đoán (không ảnh hưởng status): giúp `docker compose logs
     # backend` + FE hiển thị trạng thái dữ liệu thực tế lúc boot.
     counts: dict = {}
     try:
@@ -48,6 +49,49 @@ def health():
         }
     except Exception as e:
         return {"status": "degraded", "error": str(e), "version": APP_VERSION}
+
+
+@router.get("/api/routing-diag")
+def routing_diag():
+    """Chẩn đoán router đường bộ chạy TỪ MẠNG CỦA BACKEND (Render).
+
+    Thử lần lượt từng provider (ORS nếu có key + các OSRM public) với một cặp
+    điểm cố định Hồ Gươm → Bách Khoa và trả về trạng thái từng bước kèm thời
+    gian phản hồi. Dùng để phân biệt 'Render bị rate-limit/block bởi OSRM
+    public' (cả provider ok=false) với lỗi tạm thời (chỉ 1 provider trượt).
+    Mở `<backend>/api/routing-diag` trên trình duyệt là thấy ngay.
+    """
+    origin: tuple = (21.0287, 105.8524)  # Hồ Gươm
+    dest: tuple = (21.0061, 105.8431)  # Bách Khoa
+    attempts: list = []
+    if external.config.ORS_API_KEY:
+        attempts.append(("openrouteservice", lambda: external._try_ors(origin, dest)))
+    for base in external.config.OSRM_PROVIDERS_DRIVING:
+        attempts.append((base, lambda b=base: external._try_osrm(b, origin, dest)))
+    results = []
+    for name, fn in attempts:
+        t0 = time.perf_counter()
+        try:
+            r = fn()
+            results.append(
+                {
+                    "provider": name,
+                    "ok": r is not None,
+                    "ms": int((time.perf_counter() - t0) * 1000),
+                    "points": len(r["coords"]) if r else 0,
+                    "distanceKm": round(r["distanceKm"], 2) if r else None,
+                }
+            )
+        except Exception as e:  # noqa: BLE001
+            results.append(
+                {"provider": name, "ok": False, "error": f"{e.__class__.__name__}: {e}"}
+            )
+    return {
+        "providers": results,
+        "orsKeyPresent": bool(external.config.ORS_API_KEY),
+        "note": "ok=false = backend không gọi được provider đó từ mạng hiện tại; "
+        "cả hai ok=false khi chạy trên Render → thêm env ORS_API_KEY (DEPLOY.md §8).",
+    }
 
 
 @router.get("/api/zones")

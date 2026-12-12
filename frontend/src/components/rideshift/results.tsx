@@ -166,11 +166,13 @@ export function TripOverviewCard({ result }: { result: AnalyzeResponse }) {
           <div className="rounded-lg bg-secondary/70 p-3">
             <div className="text-xs text-muted-foreground">Nguồn định tuyến</div>
             <div className="text-sm font-medium">
-              {result.route.source === 'osrm' ? 'Theo đường bộ thực tế' : 'Ước tính'}
+              {result.route.source === 'osrm' || result.route.source === 'ors'
+                ? 'Theo đường bộ thực tế'
+                : 'Ước tính'}
             </div>
           </div>
         </div>
-        {result.route.source !== 'osrm' && (
+        {result.route.source !== 'osrm' && result.route.source !== 'ors' && (
           <Alert className="border-amber-300 bg-amber-50 text-amber-900">
             <TriangleAlert className="h-4 w-4 text-amber-600" />
             <AlertTitle className="text-sm">Tuyến hiển thị là ước lượng</AlertTitle>
