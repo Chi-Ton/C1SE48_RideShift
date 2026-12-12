@@ -1553,6 +1553,14 @@ function WardPanelCard({
   const [aqiState, setAqiState] = useState<'loading' | 'ok' | 'error'>('loading')
   const [weather, setWeather] = useState<{ temp: number | null; rain: number | null } | null>(null)
 
+  // Chỉ hiện hàng có dữ liệu thật — DB vùng chưa seed đủ thông số thì ẩn hàng
+  // (tránh panel toàn dấu "—" gây cảm giác lỗi cho người dùng).
+  const hasWardInfo =
+    !!panel.ward.ma_xa ||
+    panel.ward.dtich_km2 != null ||
+    panel.ward.dan_so != null ||
+    panel.ward.matdo_km2 != null
+
   // AQI (chỉ Hà Nội — Đà Nẵng/TP.HCM chỉ demo scalability, không có trạm)
   useEffect(() => {
     if (!showAqiSection) return
@@ -1618,24 +1626,34 @@ function WardPanelCard({
         </button>
       </div>
 
-      <dl className="px-4 py-2 text-xs">
-        <div className="flex items-center justify-between border-b border-border/60 py-1.5 last:border-0">
-          <dt className="text-muted-foreground">Mã khu vực</dt>
-          <dd className="font-medium">{panel.ward.ma_xa || '—'}</dd>
-        </div>
-        <div className="flex items-center justify-between border-b border-border/60 py-1.5 last:border-0">
-          <dt className="text-muted-foreground">Diện tích</dt>
-          <dd className="font-medium">{fmtNumber(panel.ward.dtich_km2, ' km²')}</dd>
-        </div>
-        <div className="flex items-center justify-between border-b border-border/60 py-1.5 last:border-0">
-          <dt className="text-muted-foreground">Dân số</dt>
-          <dd className="font-medium">{fmtNumber(panel.ward.dan_so, ' người')}</dd>
-        </div>
-        <div className="flex items-center justify-between border-b border-border/60 py-1.5 last:border-0">
-          <dt className="text-muted-foreground">Mật độ</dt>
-          <dd className="font-medium">{fmtNumber(panel.ward.matdo_km2, ' người/km²')}</dd>
-        </div>
-      </dl>
+      {hasWardInfo && (
+        <dl className="px-4 py-2 text-xs">
+          {panel.ward.ma_xa ? (
+            <div className="flex items-center justify-between border-b border-border/60 py-1.5">
+              <dt className="text-muted-foreground">Mã khu vực</dt>
+              <dd className="font-medium">{panel.ward.ma_xa}</dd>
+            </div>
+          ) : null}
+          {panel.ward.dtich_km2 != null ? (
+            <div className="flex items-center justify-between border-b border-border/60 py-1.5">
+              <dt className="text-muted-foreground">Diện tích</dt>
+              <dd className="font-medium">{fmtNumber(panel.ward.dtich_km2, ' km²')}</dd>
+            </div>
+          ) : null}
+          {panel.ward.dan_so != null ? (
+            <div className="flex items-center justify-between border-b border-border/60 py-1.5">
+              <dt className="text-muted-foreground">Dân số</dt>
+              <dd className="font-medium">{fmtNumber(panel.ward.dan_so, ' người')}</dd>
+            </div>
+          ) : null}
+          {panel.ward.matdo_km2 != null ? (
+            <div className="flex items-center justify-between border-b border-border/60 py-1.5">
+              <dt className="text-muted-foreground">Mật độ</dt>
+              <dd className="font-medium">{fmtNumber(panel.ward.matdo_km2, ' người/km²')}</dd>
+            </div>
+          ) : null}
+        </dl>
+      )}
 
       {panel.ward.sap_nhap ? (
         <p className="px-4 pb-2 text-[11px] leading-snug text-muted-foreground">
