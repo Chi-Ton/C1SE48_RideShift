@@ -1348,7 +1348,7 @@ export function ModesWeightsTab({ onModesChanged }: ModesWeightsTabProps) {
             <EmptyState
               icon={<Bike className="size-6" />}
               title="Chưa có phương tiện nào"
-              description="Thêm phương tiện giao thông để trình tư vấn xếp hạng các đề xuất chuyến đi bằng TOPSIS."
+              description="Thêm phương tiện giao thông để trình tư vấn xếp hạng các đề xuất chuyến đi."
               action={
                 <Button
                   size="sm"
