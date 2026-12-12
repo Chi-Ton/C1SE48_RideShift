@@ -73,13 +73,15 @@ def routing_diag():
         t0 = time.perf_counter()
         try:
             r = fn()
+            ok = r is not None
             results.append(
                 {
                     "provider": name,
-                    "ok": r is not None,
+                    "ok": ok,
                     "ms": int((time.perf_counter() - t0) * 1000),
                     "points": len(r["coords"]) if r else 0,
                     "distanceKm": round(r["distanceKm"], 2) if r else None,
+                    **({} if ok else {"detail": external._last_fail.get(name, "không rõ")}),
                 }
             )
         except Exception as e:  # noqa: BLE001
