@@ -166,7 +166,7 @@ export function TripOverviewCard({ result }: { result: AnalyzeResponse }) {
           <div className="rounded-lg bg-secondary/70 p-3">
             <div className="text-xs text-muted-foreground">Nguồn định tuyến</div>
             <div className="text-sm font-medium">
-              {result.route.source === 'osrm' ? 'Mạng đường bộ OSRM' : 'Ước tính (không có router)'}
+              {result.route.source === 'osrm' ? 'Theo đường bộ thực tế' : 'Ước tính'}
             </div>
           </div>
         </div>
