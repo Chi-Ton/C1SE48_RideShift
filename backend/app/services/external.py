@@ -362,6 +362,18 @@ ROUTE_CACHE_MAX = config.ROUTE_CACHE_MAX
 _route_cache: dict = {}
 _route_cache_lock = threading.Lock()
 
+# Lý do thất bại gần nhất của từng provider — /api/routing-diag đọc để hiển thị
+# đúng nguyên nhân (HTTP 403/429, timeout, code != Ok...) ngay trên trình duyệt.
+_last_fail: dict = {}
+
+
+def _record_fail(name: str, detail: str) -> None:
+    _last_fail[name] = detail[:220]
+
+
+def _record_ok(name: str) -> None:
+    _last_fail.pop(name, None)
+
 
 def _cache_key(origin: LatLng, dest: LatLng, profile: str) -> str:
     r = lambda v: round(v * 10000) / 10000  # noqa: E731
@@ -418,23 +430,28 @@ def _try_osrm(base: str, origin: LatLng, dest: LatLng) -> Optional[dict]:
         # Log lý do thật (timeout/DNS/TLS) — nhìn thấy ngay trong Render Logs
         # thay vì chỉ thấy silently rơi xuống đường cong ước lượng.
         logger.warning("OSRM %s FAIL %s: %s", base, e.__class__.__name__, e)
+        _record_fail(base, f"FAIL {e.__class__.__name__}: {e}")
         return None
     dt = int((time.perf_counter() - t0) * 1000)
     if resp.status_code != 200:
         logger.warning(
             "OSRM %s HTTP %s (%d ms): %.200s", base, resp.status_code, dt, resp.text
         )
+        _record_fail(base, f"HTTP {resp.status_code} ({dt} ms): {resp.text[:150]}")
         return None
     try:
         data = resp.json()
     except Exception:  # noqa: BLE001
         logger.warning("OSRM %s non-JSON (%d ms): %.200s", base, dt, resp.text)
+        _record_fail(base, f"non-JSON ({dt} ms): {resp.text[:150]}")
         return None
     route = (data or {}).get("routes", [None])[0]
     geom = (route or {}).get("geometry", {}).get("coordinates")
     if data.get("code") != "Ok" or not route or not geom or len(geom) < 2:
         logger.warning("OSRM %s code=%s (%d ms) — bỏ provider này", base, data.get("code"), dt)
+        _record_fail(base, f"code={data.get('code')} ({dt} ms)")
         return None
+    _record_ok(base)
     coords = [(c[1], c[0]) for c in geom]
     return {
         "coords": coords,
@@ -466,22 +483,27 @@ def _try_ors(origin: LatLng, dest: LatLng) -> Optional[dict]:
         )
     except Exception as e:  # noqa: BLE001
         logger.warning("ORS FAIL %s: %s", e.__class__.__name__, e)
+        _record_fail("openrouteservice", f"FAIL {e.__class__.__name__}: {e}")
         return None
     dt = int((time.perf_counter() - t0) * 1000)
     if resp.status_code != 200:
         logger.warning("ORS HTTP %s (%d ms): %.200s", resp.status_code, dt, resp.text)
+        _record_fail("openrouteservice", f"HTTP {resp.status_code} ({dt} ms): {resp.text[:150]}")
         return None
     try:
         data = resp.json()
     except Exception:  # noqa: BLE001
         logger.warning("ORS non-JSON (%d ms): %.200s", dt, resp.text)
+        _record_fail("openrouteservice", f"non-JSON ({dt} ms): {resp.text[:150]}")
         return None
     feat = (data.get("features") or [None])[0]
     coords_raw = ((feat or {}).get("geometry") or {}).get("coordinates") or []
     coords = [(c[1], c[0]) for c in coords_raw]
     if len(coords) < 2:
         logger.warning("ORS trả thiếu toạ độ (%d ms)", dt)
+        _record_fail("openrouteservice", f"thiếu toạ độ ({dt} ms)")
         return None
+    _record_ok("openrouteservice")
     summary = feat["properties"]["summary"]
     return {
         "coords": coords,
