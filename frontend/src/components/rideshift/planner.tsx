@@ -969,9 +969,7 @@ export default function TripPlanner({
                           <span className="text-xs font-bold leading-tight text-foreground">
                             {p.label}
                           </span>
-                          <span className="text-[10px] leading-tight text-muted-foreground">
-                            {p.desc}
-                          </span>
+                          {/* bỏ dòng mô tả nhỏ dưới tiêu đề thẻ theo yêu cầu — chỉ còn icon + tên */}
                         </button>
                       )
                     })}
