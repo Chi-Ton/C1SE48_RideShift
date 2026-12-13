@@ -772,6 +772,9 @@ export default function TripPlanner({
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="origin"
+                      // pl-9: chừa chỗ cho icon kính lúp (absolute left-2.5)
+                      // để placeholder/văn bản không đè lên icon
+                      className="pl-9"
                       placeholder={city.id === 'hanoi' ? 'vd. Hồ Hoàn Kiếm' : `vd. địa danh tại ${city.name}`}
                       value={originText}
                       onChange={(e) => onOriginChange(e.target.value)}
@@ -862,6 +865,8 @@ export default function TripPlanner({
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="destination"
+                      // pl-9: như ô điểm đi — giữ khoảng cách với icon kính lúp
+                      className="pl-9"
                       placeholder={city.id === 'hanoi' ? 'vd. Mỹ Đình' : 'vd. địa điểm đến'}
                       value={destText}
                       onChange={(e) => onDestChange(e.target.value)}
