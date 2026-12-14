@@ -1294,10 +1294,6 @@ export function ModesWeightsTab({ onModesChanged }: ModesWeightsTabProps) {
             <SlidersHorizontal className="size-4 text-emerald-600" />
             Phương tiện giao thông
           </CardTitle>
-          <CardDescription>
-            Tham số mặc định dùng cho xếp hạng TOPSIS. Phương tiện bị vô hiệu hóa không xuất hiện
-            trong đề xuất nhưng vẫn được liệt kê tại đây.
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {/* ---- toolbar: search + primary action ---- */}

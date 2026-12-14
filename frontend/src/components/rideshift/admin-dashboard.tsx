@@ -1253,8 +1253,7 @@ function OverviewSection({
           <CardHeader>
             <CardTitle className="text-base">Mẫu hình chuyển đổi</CardTitle>
             <CardDescription>
-              Phương tiện mà người dùng chuyển sang sau khi xem khuyến nghị (dữ liệu ý định chuyển
-              đổi).
+              Phương tiện mà người dùng chuyển sang sau khi xem khuyến nghị.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -1291,8 +1290,7 @@ function OverviewSection({
         <CardHeader>
           <CardTitle className="text-base">Chuyến đi đã phân tích gần đây</CardTitle>
           <CardDescription>
-            Kết quả phân tích từng chuyến đi trong khoảng thời gian đã chọn (mới nhất trước, tối
-            đa 500 bản ghi).
+            Kết quả phân tích từng chuyến đi gần đây
           </CardDescription>
           <CardAction className="flex flex-wrap items-center gap-2">
             <div className="relative">

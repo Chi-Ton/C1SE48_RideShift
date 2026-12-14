@@ -143,41 +143,30 @@ export default function StatsTab() {
   const dist = data?.summary.distance
   const dur = data?.summary.duration
 
-  const kpis: { label: string; value: string; sub: string; icon: typeof Route }[] = [
+  const kpis: { label: string; value: string; icon: typeof Route }[] = [
     {
       label: 'Tổng số chuyến',
       value: data ? data.trips.toLocaleString('vi-VN') : '—',
-      sub: 'trong khoảng thời gian đã chọn',
       icon: Route,
     },
     {
       label: 'Quãng đường trung bình',
       value: dist ? fmtKm(dist.avg) : '—',
-      sub: dist ? `trung vị ${fmtKm(dist.median)} · sau lọc IQR` : '—',
       icon: Ruler,
     },
     {
       label: 'Thời gian trung bình',
       value: dur ? fmtMin(dur.avg) : '—',
-      sub: dur ? `trung vị ${fmtMin(dur.median)} · sau lọc IQR` : '—',
       icon: Timer,
     },
     {
       label: 'P95 khoảng cách',
       value: dist ? fmtKm(dist.p95) : '—',
-      sub: dist ? `95% chuyến ≤ giá trị này` : '—',
       icon: Ruler,
-    },
-    {
-      label: 'P95 thời gian',
-      value: dur ? fmtMin(dur.p95) : '—',
-      sub: dur ? `95% chuyến ≤ giá trị này` : '—',
-      icon: Timer,
     },
     {
       label: 'Tổng quãng đường',
       value: dist ? fmtKm(dist.sum) : '—',
-      sub: dur ? `tổng ${fmtMin(dur.sum)} di chuyển` : '—',
       icon: Layers,
     },
   ]
@@ -240,7 +229,7 @@ export default function StatsTab() {
       )}
 
       {/* ---- KPI tổng quan ---- */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {kpis.map((kpi) => (
           <Card key={kpi.label} className="gap-2 py-4">
             <CardContent className="px-4">
@@ -253,9 +242,6 @@ export default function StatsTab() {
               ) : (
                 <p className="mt-1 text-xl font-bold tabular-nums">{kpi.value}</p>
               )}
-              <p className="mt-0.5 truncate text-[11px] text-muted-foreground" title={kpi.sub}>
-                {kpi.sub}
-              </p>
             </CardContent>
           </Card>
         ))}

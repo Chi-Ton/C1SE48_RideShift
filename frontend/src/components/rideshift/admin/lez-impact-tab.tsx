@@ -403,9 +403,6 @@ export default function LezImpactTab() {
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold">Chi tiết tuân thủ LEZ theo tuyến</h3>
-                <p className="text-xs text-muted-foreground">
-                  Từ phân tích lộ trình từng chuyến (trip_lez_analyses)
-                </p>
               </div>
               {detail && detail.analyzedTrips > 0 ? (
                 <span className="text-xs tabular-nums text-muted-foreground">

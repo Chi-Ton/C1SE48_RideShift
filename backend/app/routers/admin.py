@@ -1087,6 +1087,7 @@ def reprocess_dataset(request: Request, admin: dict = Depends(auth.require_admin
 _LEZ_STATUS_VI = {"outside": "Ngoài vùng", "partial": "Đi ngang qua", "within": "Hoàn toàn trong"}
 _LEZ_COMPLIANCE_VI = {
     "compliant": "Tuân thủ",
+    "conditionally_restricted": "Hạn chế có điều kiện",
     "not_permitted": "Không được phép",
     "restricted": "Bị hạn chế",
     "unknown": "Không rõ",
