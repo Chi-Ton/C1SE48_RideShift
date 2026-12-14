@@ -289,7 +289,7 @@ export default function StatsTab() {
                   Phân bố khoảng cách chuyến đi
                 </CardTitle>
                 <CardDescription>
-                  Số chuyến theo khoảng quãng đường (km) — số bin theo quy tắc Sturges.
+                  Số chuyến theo khoảng quãng đường (km).
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -329,7 +329,7 @@ export default function StatsTab() {
                   Phân bố thời gian di chuyển
                 </CardTitle>
                 <CardDescription>
-                  Số chuyến theo thời gian di chuyển (phút) — số bin theo quy tắc Sturges.
+                  Số chuyến theo thời gian di chuyển (phút).
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -420,7 +420,7 @@ export default function StatsTab() {
                 Giờ khởi hành
               </CardTitle>
               <CardDescription>
-                Số chuyến theo giờ khởi hành người dùng chọn — nhìn nhanh giờ cao điểm.
+                Số chuyến theo giờ khởi hành người dùng chọn.
               </CardDescription>
             </CardHeader>
             <CardContent>
