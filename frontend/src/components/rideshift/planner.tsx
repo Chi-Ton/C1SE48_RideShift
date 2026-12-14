@@ -63,15 +63,12 @@ import type { AirQualityStationDto, AnalyzeResponse, LezZoneDto, ModeInfo, TripP
 import { isStationAvailable } from '@/lib/types'
 import { AQI_LEGEND, aqiCategory, formatAqiTime } from '@/lib/aqi-visual'
 import type { CityDto } from '@/lib/types'
-import { TRIP_PURPOSES, CRITERION_LABELS } from '@/lib/types'
+import { TRIP_PURPOSES } from '@/lib/types'
 import type { MapMarker } from '@/components/rideshift/map-view'
 import {
   AirQualityCard,
   ComparisonTable,
-  ComplianceCard,
-  ImpactEstimator,
   RecommendationList,
-  TripOverviewCard,
   MODE_ICONS,
 } from './results'
 import type { GeocodeResult } from '@/lib/external'
@@ -655,9 +652,6 @@ export default function TripPlanner({
   }, [result, origin, destination])
 
   const selectedModeName = modes.find((m) => m.id === vehicleId)?.name ?? vehicleId
-  const departureLabel = departure
-    ? new Date(departure).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
-    : 'bây giờ'
   const activePreset = PRESETS.find((p) => p.key === presetKey)
 
   // ---------------- shared skeletons ----------------
@@ -1191,114 +1185,21 @@ export default function TripPlanner({
                   />
 
                   {/* Task 3-c: phản hồi nhanh về phương tiện được đề xuất (chỉ khi có kết quả phân tích) */}
-                  <Accordion type="multiple" defaultValue={['trip-ov']}>
-                    <AccordionItem value="trip-ov">
-                      <AccordionTrigger className="py-3 text-sm">
-                        <span className="flex flex-col items-start gap-0.5 text-left">
-                          <span>📋 Tổng quan hành trình</span>
-                          <span className="text-[11px] font-normal text-muted-foreground">
-                            Quãng đường, thời gian di chuyển và tình trạng của tuyến so với các vùng LEZ đi qua
-                          </span>
-                        </span>
-                      </AccordionTrigger>
-                      <AccordionContent className="pb-3">
-                        <TripOverviewCard result={result} />
-                      </AccordionContent>
-                    </AccordionItem>
-                    <AccordionItem value="lez">
-                      <AccordionTrigger className="py-3 text-sm">
-                        <span className="flex flex-col items-start gap-0.5 text-left">
-                          <span>🛡 Tuân thủ LEZ</span>
-                          <span className="text-[11px] font-normal text-muted-foreground">
-                            Phương tiện bạn chọn có bị hạn chế trong vùng phát thải thấp không — kèm quy định, khung giờ và ngày áp dụng
-                          </span>
-                        </span>
-                      </AccordionTrigger>
-                      <AccordionContent className="pb-3">
-                        <ComplianceCard
-                          compliance={result.compliance[result.vehicleId]}
-                          vehicleName={selectedModeName}
-                          departureInfo={departureLabel}
-                        />
-                      </AccordionContent>
-                    </AccordionItem>
+                  <Accordion type="multiple" defaultValue={['air', 'compare']}>
                     <AccordionItem value="air">
                       <AccordionTrigger className="py-3 text-sm">
-                        <span className="flex flex-col items-start gap-0.5 text-left">
-                          <span>🌤 Chất lượng không khí</span>
-                          <span className="text-[11px] font-normal text-muted-foreground">
-                            Chỉ số AQI dọc tuyến, thành phần ô nhiễm và khuyến nghị khi không khí kém
-                          </span>
-                        </span>
+                        <span>🌤 Chất lượng không khí</span>
                       </AccordionTrigger>
                       <AccordionContent className="pb-3">
                         <AirQualityCard air={result.airQuality} />
                       </AccordionContent>
                     </AccordionItem>
-                    <AccordionItem value="weights">
-                      <AccordionTrigger className="py-3 text-sm">
-                        <span className="flex flex-col items-start gap-0.5 text-left">
-                          <span>🎛 Trọng số đã áp dụng</span>
-                          <span className="text-[11px] font-normal text-muted-foreground">
-                            Tỷ trọng từng tiêu chí chấm điểm — do quản trị viên đặt và điều chỉnh theo mức ưu tiên bạn chọn
-                          </span>
-                        </span>
-                      </AccordionTrigger>
-                      <AccordionContent className="pb-3">
-                        <Card>
-                          <CardHeader className="pb-2">
-                            <CardTitle className="text-sm">
-                              Trọng số cơ bản do quản trị viên thiết lập, điều chỉnh theo ưu tiên của bạn
-                            </CardTitle>
-                          </CardHeader>
-                          <CardContent className="space-y-1.5">
-                            {Object.entries(result.weightsUsed).map(([k, v]) => {
-                              const total = Object.values(result.weightsUsed).reduce((s, x) => s + x, 0)
-                              return (
-                                <div key={k} className="flex items-center gap-2 text-xs">
-                                  <span className="w-36 shrink-0 capitalize text-muted-foreground">
-                                    {CRITERION_LABELS[k as keyof typeof CRITERION_LABELS] ?? k}
-                                  </span>
-                                  <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
-                                    <div
-                                      className="h-full rounded-full bg-emerald-500"
-                                      style={{ width: `${Math.round((v / total) * 100)}%` }}
-                                    />
-                                  </div>
-                                  <span className="w-10 text-right tabular-nums">
-                                    {Math.round((v / total) * 100)}%
-                                  </span>
-                                </div>
-                              )
-                            })}
-                          </CardContent>
-                        </Card>
-                      </AccordionContent>
-                    </AccordionItem>
                     <AccordionItem value="compare">
                       <AccordionTrigger className="py-3 text-sm">
-                        <span className="flex flex-col items-start gap-0.5 text-left">
-                          <span>⚖ So sánh phương án</span>
-                          <span className="text-[11px] font-normal text-muted-foreground">
-                            Đối chiếu trực tiếp các phương án hàng đầu: thời gian, chi phí, phát thải, tuân thủ LEZ và điểm tổng
-                          </span>
-                        </span>
+                        <span>⚖ So sánh phương án</span>
                       </AccordionTrigger>
                       <AccordionContent className="overflow-x-auto pb-3">
                         <ComparisonTable result={result} />
-                      </AccordionContent>
-                    </AccordionItem>
-                    <AccordionItem value="impact">
-                      <AccordionTrigger className="py-3 text-sm">
-                        <span className="flex flex-col items-start gap-0.5 text-left">
-                          <span>🌱 Ước tính tác động</span>
-                          <span className="text-[11px] font-normal text-muted-foreground">
-                            Nếu chuyển sang phương án được đề xuất — bạn thay đổi bao nhiêu về thời gian, chi phí và lượng CO₂
-                          </span>
-                        </span>
-                      </AccordionTrigger>
-                      <AccordionContent className="pb-3">
-                        <ImpactEstimator result={result} />
                       </AccordionContent>
                     </AccordionItem>
                   </Accordion>
