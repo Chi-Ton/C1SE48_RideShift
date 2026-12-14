@@ -960,10 +960,6 @@ function OverviewSection({
               </Badge>
             )}
           </CardTitle>
-          <CardDescription>
-            Cảnh báo tự động từ dữ liệu cấu hình và dữ liệu khảo sát hiện tại — bấm để nhảy tới mục
-            liên quan.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {notices.length === 0 ? (
@@ -1040,8 +1036,7 @@ function OverviewSection({
             Dữ liệu khảo sát
           </CardTitle>
           <CardDescription>
-            Dữ liệu khảo sát lấy từ việc thu thập ý kiến người dân trong việc chuyển đổi phương tiện
-            (2019, tập trung vào năm 2021).
+            Dữ liệu khảo sát lấy từ việc thu thập ý kiến người dân trong việc chuyển đổi phương tiện.
           </CardDescription>
           <CardAction>
             <AlertDialog>

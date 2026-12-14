@@ -18,7 +18,6 @@ import { apiFetch } from '@/lib/api'
 import {
   CalendarDays,
   Clock,
-  Info,
   Layers,
   Loader2,
   Ruler,
@@ -92,7 +91,6 @@ async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 const fmtKm = (v: number): string => `${v.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} km`
 const fmtMin = (v: number): string => `${v.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} phút`
-const fmtKmRaw = (v: number): string => v.toLocaleString('vi-VN', { maximumFractionDigits: 2 })
 
 export default function StatsTab() {
   const defaults = useMemo(
@@ -144,7 +142,6 @@ export default function StatsTab() {
 
   const dist = data?.summary.distance
   const dur = data?.summary.duration
-  const totalOutliers = (data?.distanceHistogram.outliers ?? 0) + (data?.durationHistogram.outliers ?? 0)
 
   const kpis: { label: string; value: string; sub: string; icon: typeof Route }[] = [
     {
@@ -283,14 +280,6 @@ export default function StatsTab() {
 
       {hasTrips && data && (
         <>
-          {totalOutliers > 0 && (
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Info className="size-3.5 shrink-0" />
-              Có {totalOutliers} giá trị ngoại lai (hàng rào Tukey IQR) đã được gộp vào bin cuối
-              của histogram tương ứng — trung bình/trung vị/P95 không bị chúng kéo lệch.
-            </p>
-          )}
-
           {/* ---- 2 histogram: khoảng cách & thời gian ---- */}
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
@@ -330,10 +319,6 @@ export default function StatsTab() {
                     </BarChart>
                   </ResponsiveContainer>
                 )}
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Nhỏ nhất {fmtKmRaw(data.summary.distance.min)} · lớn nhất {fmtKmRaw(data.summary.distance.max)} km
-                  {data.distanceHistogram.outliers > 0 && ` · ${data.distanceHistogram.outliers} ngoại lai ở bin "≥"`}
-                </p>
               </CardContent>
             </Card>
 
@@ -374,10 +359,6 @@ export default function StatsTab() {
                     </BarChart>
                   </ResponsiveContainer>
                 )}
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Nhỏ nhất {fmtKmRaw(data.summary.duration.min)} · lớn nhất {fmtKmRaw(data.summary.duration.max)} phút
-                  {data.durationHistogram.outliers > 0 && ` · ${data.durationHistogram.outliers} ngoại lai ở bin "≥"`}
-                </p>
               </CardContent>
             </Card>
           </div>
